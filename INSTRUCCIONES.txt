@@ -1,0 +1,163 @@
+================================================================
+  CentroMás Data Warehouse — ETL Pipeline
+  Trabajo Práctico 2 | Análisis de Datos Empresariales
+  Grupo 3 — ISI UTN FRRe 2026
+================================================================
+
+INTEGRANTES
+-----------
+- Cornaló, Maria Laura
+- Maidana, Maria Fatima
+- Sanchez, Franco
+- Fernandez, Matias
+- Maurel Garcete, Philippe
+
+
+REQUISITOS PREVIOS
+------------------
+1. Python 3.10 o superior
+   https://www.python.org/downloads/
+
+2. Microsoft SQL Server Express (instancia local)
+   https://www.microsoft.com/es-ar/sql-server/sql-server-downloads
+
+3. ODBC Driver 18 for SQL Server
+   https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server
+
+4. Librerías Python necesarias (instalar con pip):
+
+   pip install pandas sqlalchemy pyodbc
+
+
+CONFIGURACIÓN DE CONEXIÓN
+-------------------------
+Antes de ejecutar cualquier script, editar el archivo:
+
+   etl/db.py
+
+Cambiar la variable SERVER por el nombre de la instancia SQL Server
+de cada equipo. Por ejemplo:
+
+   SERVER = r"MI-PC\SQLEXPRESS"          <- Windows con instancia nombrada
+   SERVER = r"localhost\SQLEXPRESS"       <- alternativa habitual
+   SERVER = r".\SQLEXPRESS"              <- punto = equipo local
+
+El proyecto usa autenticación de Windows (Trusted Connection).
+No se requiere usuario ni contraseña.
+
+
+ESTRUCTURA DEL PROYECTO
+-----------------------
+TP2-Grupo3/
+│
+├── SourcesSupermercado_ok/     <- Archivos CSV de origen (datos crudos)
+│   ├── stores.csv
+│   ├── categories.csv
+│   ├── products.csv
+│   ├── customers.csv
+│   ├── orders.csv
+│   ├── order_details.csv
+│   ├── promotions.csv
+│   ├── suppliers.csv
+│   ├── employees.csv
+│   ├── payment_methods.csv
+│   └── data_dictionary.csv
+│
+├── sql/
+│   ├── 01_crear_dw.sql         <- Crea la base CentroMas_DW y sus tablas
+│   └── 02_crear_staging.sql    <- Crea la base CentroMas_Staging y sus tablas
+│
+├── etl/
+│   ├── db.py                   <- Configuración de conexiones (EDITAR SERVIDOR)
+│   ├── nombres_genero.py       <- Diccionario de nombres (referencia)
+│   ├── 00_setup.py             <- Ejecuta los SQL y crea las bases de datos
+│   ├── 01_staging.py           <- Carga los CSV a las tablas crudas (stg_x)
+│   ├── 06_calidad_clientes.py  <- Calidad de datos: clientes
+│   ├── 07_calidad_productos.py <- Calidad de datos: productos
+│   ├── 02_dimensiones.py       <- Carga Dim_Tiempo, Dim_Sucursal, Dim_Producto, Dim_Cliente
+│   ├── 03_hechos.py            <- Carga Fact_Venta
+│   ├── 04_scd.py               <- Procesamiento SCD Tipo 2
+│   └── 05_incremental.py       <- Carga incremental
+│
+├── run_all.py                  <- Ejecuta el pipeline ETL completo en orden
+├── reset.py                    <- Borra y recrea las bases desde cero
+└── INSTRUCCIONES.txt           <- Este archivo
+
+
+EJECUCIÓN PASO A PASO
+---------------------
+Abrir una terminal (CMD o PowerShell) en la carpeta del proyecto.
+
+PASO 1 — Crear las bases de datos y tablas (solo la primera vez o para reset):
+
+   python etl/00_setup.py
+
+   Esto ejecuta 01_crear_dw.sql y 02_crear_staging.sql automáticamente.
+   También carga el diccionario de nombres (stg_diccionario_nombres).
+
+PASO 2 — Cargar los CSV al staging crudo:
+
+   python etl/01_staging.py
+
+PASO 3 — Calidad de datos: clientes:
+
+   python etl/06_calidad_clientes.py
+
+   Aplica deduplicación, corrección de fechas y corrección de género.
+   Carga stg_customers_limpio y alias_clientes.
+
+PASO 4 — Calidad de datos: productos:
+
+   python etl/07_calidad_productos.py
+
+   Valida tipos y precios. Carga stg_products_limpio.
+
+PASO 5 — Cargar dimensiones al DW:
+
+   python etl/02_dimensiones.py
+
+PASO 6 — Cargar tabla de hechos:
+
+   python etl/03_hechos.py
+
+PASO 7 — SCD Tipo 2:
+
+   python etl/04_scd.py
+
+PASO 8 — Carga incremental:
+
+   python etl/05_incremental.py
+
+
+EJECUCIÓN COMPLETA (atajo)
+--------------------------
+Para ejecutar todos los pasos en orden de una sola vez:
+
+   python run_all.py
+
+
+RESET COMPLETO
+--------------
+Para borrar las bases de datos y empezar desde cero:
+
+   python reset.py
+
+   Pedirá confirmación antes de borrar. Útil para demostraciones.
+
+
+BASES DE DATOS GENERADAS
+-------------------------
+- CentroMas_Staging   <- Zona de aterrizaje de datos crudos y limpios
+- CentroMas_DW        <- Data Warehouse con esquema estrella
+
+
+NOTAS
+-----
+- El pipeline es idempotente: si falla en algún paso, se puede
+  reiniciar desde el paso 1 (los datos se truncan al inicio).
+- ETL_Log en CentroMas_Staging registra cada carga con fecha,
+  cantidad de registros y estado (OK / ERROR).
+- stg_diccionario_nombres es una tabla persistente: se crea una
+  sola vez en el paso 1 y no se borra entre corridas.
+
+================================================================

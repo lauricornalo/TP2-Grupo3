@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Documentación y reportes (no forman parte del ETL)
+generar_informe.py
+generar_diagrama_conexion.py
+analisis_dq.py
+INFORME_TP2.docx
+diagrama_conexion.png
+
+# Archivos temporales de Word/Office
+~$*
+
+# Variables de entorno
+.env
